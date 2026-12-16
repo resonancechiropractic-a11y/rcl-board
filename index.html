@@ -176,12 +176,19 @@
              <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">※横にスワイプして全${urls.length}枚を確認できます</div>`
           : '';
 
+        const isStory = p.theme.includes('ストーリー');
+        const storyBtn = isStory
+          ? `<div style="margin-bottom:10px;">
+               <button onclick="copyStoryLink()" style="width:100%;background:#FAF8F5;color:var(--dark-brown);border:1px solid var(--gold);padding:10px;border-radius:8px;font-size:0.85rem;font-weight:600;">🔗 予約リンクをコピー（リンクスタンプ用）</button>
+             </div>`
+          : '';
+
         const igButtons = p.status === '承認待ち'
-          ? `<div class="actions">
+          ? `${storyBtn}<div class="actions">
                <button class="btn-approve" onclick="changeStatus(${p.rowIndex}, '承認済み', 'ig')">承認して予約</button>
                <button class="btn-reject" onclick="changeStatus(${p.rowIndex}, '却下', 'ig')">見送る</button>
              </div>`
-          : '';
+          : storyBtn;
 
         return `
           <div class="card">
@@ -229,6 +236,11 @@
           </div>
         `;
       }).join('');
+    }
+
+    function copyStoryLink() {
+      const url = 'https://2.onemorehand.jp/powerplate-news/?utm_source=instagram&utm_medium=social&utm_campaign=story';
+      navigator.clipboard.writeText(url).then(() => alert('予約リンクをコピーしました！Instagramストーリーの「リンクスタンプ」にそのまま貼り付けてください。'));
     }
 
     async function changeStatus(rowIndex, status, type) {
