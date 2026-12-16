@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>RCL 投稿承認ボード</title>
+  <style>
+    :root {
+      --ivory: #FAF8F5;
+      --gold: #C5A880;
+      --dark-brown: #3A2E28;
+      --muted: #7A6F69;
+      --card-bg: #FFFFFF;
+      --border: #E8E2D9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+      background-color: var(--ivory);
+      color: var(--dark-brown);
+      line-height: 1.6;
+      padding: 16px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .container { max-width: 640px; margin: 0 auto; }
+    header {
+      text-align: center;
+      padding: 16px 0 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: 0.04em; }
+    header p { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 8px rgba(58, 46, 40, 0.04);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-wait { background: #FFF3E0; color: #B26A00; }
+    .badge-ok { background: #E8F5E9; color: #2E7D32; }
+    .badge-ng { background: #FFEBEE; color: #C62828; }
+    .theme { font-size: 1rem; font-weight: 600; margin-bottom: 10px; color: var(--dark-brown); }
+    .body-text {
+      font-size: 0.9rem;
+      white-space: pre-wrap;
+      background: var(--ivory);
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .url-box { font-size: 0.75rem; color: var(--muted); word-break: break-all; margin-bottom: 14px; }
+    .actions { display: flex; gap: 10px; }
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    button:active { opacity: 0.8; }
+    .btn-approve { background: var(--dark-brown); color: #FFF; }
+    .btn-reject { background: #EFECE7; color: var(--muted); }
+    .loading { text-align: center; padding: 40px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>RCL 投稿承認ボード</h1>
+      <p>これからも、挑戦できる身体へ。｜Instagram・MEO管理</p>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:14px;">
+        <button id="tab-ig" onclick="switchTab('ig')" style="max-width:160px;padding:8px 12px;font-size:0.85rem;background:var(--dark-brown);color:#FFF;">Instagram</button>
+        <button id="tab-meo" onclick="switchTab('meo')" style="max-width:160px;padding:8px 12px;font-size:0.85rem;background:#EFECE7;color:var(--muted);">Googleマップ</button>
+      </div>
+      <div id="ig-subtabs" style="display:flex;gap:6px;justify-content:center;margin-top:10px;">
+        <button id="sub-all" onclick="switchIgFilter('all')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:var(--gold);color:#FFF;border-radius:999px;">すべて</button>
+        <button id="sub-feed" onclick="switchIgFilter('feed')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:#EFECE7;color:var(--muted);border-radius:999px;">フィード</button>
+        <button id="sub-story" onclick="switchIgFilter('story')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:#EFECE7;color:var(--muted);border-radius:999px;">ストーリー</button>
+      </div>
+    </header>
+    <div id="list"><div class="loading">読み込み中...</div></div>
+  </div>
+
+  <script>
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyNnaX52pEdwVuj4eqXiDJMgqelOMx7xwZ2CY7zWHTAPf_xesLMoEKVnGD0PuHt6I1C/exec';
+    let currentTab = 'ig';
+    let currentIgFilter = 'all';
+    let cachedData = { meo: [], ig: [] };
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tab-meo').style.background = tab === 'meo' ? 'var(--dark-brown)' : '#EFECE7';
+      document.getElementById('tab-meo').style.color = tab === 'meo' ? '#FFF' : 'var(--muted)';
+      document.getElementById('tab-ig').style.background = tab === 'ig' ? 'var(--dark-brown)' : '#EFECE7';
+      document.getElementById('tab-ig').style.color = tab === 'ig' ? '#FFF' : 'var(--muted)';
+      document.getElementById('ig-subtabs').style.display = tab === 'ig' ? 'flex' : 'none';
+      renderCurrent();
+    }
+
+    function switchIgFilter(filter) {
+      currentIgFilter = filter;
+      ['all', 'feed', 'story'].forEach(f => {
+        const btn = document.getElementById('sub-' + f);
+        btn.style.background = f === filter ? 'var(--gold)' : '#EFECE7';
+        btn.style.color = f === filter ? '#FFF' : 'var(--muted)';
+      });
+      renderCurrent();
+    }
+
+    async function loadPosts() {
+      document.getElementById('list').innerHTML = '<div class="loading">読み込み中...</div>';
+      try {
+        const res = await fetch(`${API_URL}?api=list`);
+        cachedData = await res.json();
+        renderCurrent();
+      } catch (e) {
+        document.getElementById('list').innerHTML = '<div class="loading">読み込みに失敗しました。下にスワイプして再試行してください。</div>';
+      }
+    }
+
+    function renderCurrent() {
+      if (currentTab === 'ig') {
+        renderIgPosts(cachedData.ig || []);
+      } else {
+        renderMeoPosts(cachedData.meo || []);
+      }
+    }
+
+    function renderIgPosts(posts) {
+      const el = document.getElementById('list');
+      const filtered = posts.filter(p => {
+        if (currentIgFilter === 'story') return p.theme.includes('ストーリー');
+        if (currentIgFilter === 'feed') return !p.theme.includes('ストーリー');
+        return true;
+      });
+      if (filtered.length === 0) {
+        el.innerHTML = '<div class="loading">該当する投稿案はありません。</div>';
+        return;
+      }
+      el.innerHTML = filtered.map(p => {
+        let badgeClass = 'badge-wait';
+        if (p.status === '承認済み' || p.status === '投稿完了') badgeClass = 'badge-ok';
+        if (p.status === '却下') badgeClass = 'badge-ng';
+
+        const urls = p.imageUrl ? p.imageUrl.split(',').map(u => u.trim()).filter(Boolean) : [];
+        const imgHtml = urls.length > 0
+          ? `<div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-bottom:12px;">
+               ${urls.map((u, idx) => `
+                 <div style="flex:0 0 78%;scroll-snap-align:start;position:relative;">
+                   <img src="${escapeHtml(u)}" style="width:100%;border-radius:8px;aspect-ratio:3/4;object-fit:cover;display:block;border:1px solid var(--border);">
+                   <div style="position:absolute;top:8px;right:8px;background:rgba(58,46,40,0.75);color:#FFF;font-size:11px;padding:2px 8px;border-radius:999px;">${idx + 1}/${urls.length}</div>
+                 </div>
+               `).join('')}
+             </div>
+             <div style="font-size:11px;color:var(--muted);margin-bottom:10px;">※横にスワイプして全${urls.length}枚を確認できます</div>`
+          : '';
+
+        const igButtons = p.status === '承認待ち'
+          ? `<div class="actions">
+               <button class="btn-approve" onclick="changeStatus(${p.rowIndex}, '承認済み', 'ig')">承認して予約</button>
+               <button class="btn-reject" onclick="changeStatus(${p.rowIndex}, '却下', 'ig')">見送る</button>
+             </div>`
+          : '';
+
+        return `
+          <div class="card">
+            <div class="card-header">
+              <span>${p.date}</span>
+              <span class="badge ${badgeClass}">${p.status}</span>
+            </div>
+            <div class="theme">${escapeHtml(p.theme)}</div>
+            ${imgHtml}
+            <div class="body-text">${escapeHtml(p.body)}</div>
+            ${igButtons}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMeoPosts(posts) {
+      const el = document.getElementById('list');
+      if (posts.length === 0) {
+        el.innerHTML = '<div class="loading">投稿案はまだありません。</div>';
+        return;
+      }
+      el.innerHTML = posts.map(p => {
+        let badgeClass = 'badge-wait';
+        if (p.status === '承認済み' || p.status === '投稿完了') badgeClass = 'badge-ok';
+        if (p.status === '却下') badgeClass = 'badge-ng';
+
+        const buttons = p.status === '承認待ち'
+          ? `<div class="actions">
+               <button class="btn-approve" onclick="changeStatus(${p.rowIndex}, '承認済み', 'meo')">承認して予約</button>
+               <button class="btn-reject" onclick="changeStatus(${p.rowIndex}, '却下', 'meo')">見送る</button>
+             </div>`
+          : '';
+
+        return `
+          <div class="card">
+            <div class="card-header">
+              <span>${p.date}</span>
+              <span class="badge ${badgeClass}">${p.status}</span>
+            </div>
+            <div class="theme">${escapeHtml(p.theme)}</div>
+            <div class="body-text">${escapeHtml(p.body)}</div>
+            <div class="url-box">リンク先: ${escapeHtml(p.url)}</div>
+            ${buttons}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function changeStatus(rowIndex, status, type) {
+      document.getElementById('list').innerHTML = '<div class="loading">更新中...</div>';
+      await fetch(`${API_URL}?api=update&type=${encodeURIComponent(type)}&row=${rowIndex}&status=${encodeURIComponent(status)}`);
+      await loadPosts();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    let touchStartY = 0;
+    window.addEventListener('touchstart', e => {
+      if (window.scrollY === 0) touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+    window.addEventListener('touchend', e => {
+      if (touchStartY > 0 && window.scrollY === 0) {
+        const diff = e.changedTouches[0].clientY - touchStartY;
+        if (diff > 70) loadPosts();
+      }
+      touchStartY = 0;
+    }, { passive: true });
+
+    loadPosts();
+  </script>
+</body>
+</html>
