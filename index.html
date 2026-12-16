@@ -221,7 +221,7 @@
             ${imgHtml}
             <details style="margin-bottom:12px;">
               <summary style="cursor:pointer;font-size:0.85rem;font-weight:600;color:var(--dark-brown);padding:8px 12px;background:#FAF8F5;border:1px solid var(--border);border-radius:8px;list-style:none;">📝 キャプション・ハッシュタグを見る（タップで開閉）</summary>
-              <div class="body-text" style="margin-top:8px;margin-bottom:0;">${escapeHtml(p.body)}</div>
+              <div class="body-text" style="margin-top:8px;margin-bottom:0;">${escapeHtml(p.body.replace(/\\n/g, '\n'))}</div>
             </details>
             ${igButtons}
           </div>
@@ -256,7 +256,7 @@
             <div class="theme">${escapeHtml(p.theme)}</div>
             <details style="margin-bottom:12px;">
               <summary style="cursor:pointer;font-size:0.85rem;font-weight:600;color:var(--dark-brown);padding:8px 12px;background:#FAF8F5;border:1px solid var(--border);border-radius:8px;list-style:none;">📝 キャプション・ハッシュタグを見る（タップで開閉）</summary>
-              <div class="body-text" style="margin-top:8px;margin-bottom:0;">${escapeHtml(p.body)}</div>
+              <div class="body-text" style="margin-top:8px;margin-bottom:0;">${escapeHtml(p.body.replace(/\\n/g, '\n'))}</div>
             </details>
             <div class="url-box">リンク先: ${escapeHtml(p.url)}</div>
             ${buttons}
