@@ -93,10 +93,17 @@
         <button id="tab-ig" onclick="switchTab('ig')" style="max-width:160px;padding:8px 12px;font-size:0.85rem;background:var(--dark-brown);color:#FFF;">Instagram</button>
         <button id="tab-meo" onclick="switchTab('meo')" style="max-width:160px;padding:8px 12px;font-size:0.85rem;background:#EFECE7;color:var(--muted);">Googleマップ</button>
       </div>
-      <div id="ig-subtabs" style="display:flex;gap:6px;justify-content:center;margin-top:10px;">
-        <button id="sub-all" onclick="switchIgFilter('all')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:var(--gold);color:#FFF;border-radius:999px;">すべて</button>
-        <button id="sub-feed" onclick="switchIgFilter('feed')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:#EFECE7;color:var(--muted);border-radius:999px;">フィード</button>
-        <button id="sub-story" onclick="switchIgFilter('story')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:#EFECE7;color:var(--muted);border-radius:999px;">ストーリー</button>
+      <div id="ig-subtabs" style="display:flex;flex-direction:column;gap:6px;margin-top:10px;">
+        <div style="display:flex;gap:6px;justify-content:center;">
+          <button id="status-pending" onclick="switchStatusFilter('pending')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:var(--gold);color:#FFF;border-radius:999px;white-space:nowrap;">承認待ち</button>
+          <button id="status-approved" onclick="switchStatusFilter('approved')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:#EFECE7;color:var(--muted);border-radius:999px;white-space:nowrap;">承認済み</button>
+          <button id="status-all" onclick="switchStatusFilter('all')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:#EFECE7;color:var(--muted);border-radius:999px;white-space:nowrap;">すべて</button>
+        </div>
+        <div style="display:flex;gap:6px;justify-content:center;">
+          <button id="type-all" onclick="switchTypeFilter('all')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:var(--gold);color:#FFF;border-radius:999px;white-space:nowrap;">すべて</button>
+          <button id="type-feed" onclick="switchTypeFilter('feed')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:#EFECE7;color:var(--muted);border-radius:999px;white-space:nowrap;">フィード</button>
+          <button id="type-story" onclick="switchTypeFilter('story')" style="max-width:90px;padding:6px 10px;font-size:0.78rem;background:#EFECE7;color:var(--muted);border-radius:999px;white-space:nowrap;">ストーリー</button>
+        </div>
       </div>
     </header>
     <div id="list"><div class="loading">読み込み中...</div></div>
@@ -126,7 +133,8 @@
   <script>
     const API_URL = 'https://script.google.com/macros/s/AKfycbyNnaX52pEdwVuj4eqXiDJMgqelOMx7xwZ2CY7zWHTAPf_xesLMoEKVnGD0PuHt6I1C/exec';
     let currentTab = 'ig';
-    let currentIgFilter = 'all';
+    let currentStatusFilter = 'pending';
+    let currentTypeFilter = 'all';
     let cachedData = { meo: [], ig: [] };
 
     function switchTab(tab) {
@@ -139,12 +147,22 @@
       renderCurrent();
     }
 
-    function switchIgFilter(filter) {
-      currentIgFilter = filter;
-      ['all', 'feed', 'story'].forEach(f => {
-        const btn = document.getElementById('sub-' + f);
-        btn.style.background = f === filter ? 'var(--gold)' : '#EFECE7';
-        btn.style.color = f === filter ? '#FFF' : 'var(--muted)';
+    function switchStatusFilter(status) {
+      currentStatusFilter = status;
+      ['pending', 'approved', 'all'].forEach(s => {
+        const btn = document.getElementById('status-' + s);
+        btn.style.background = s === status ? 'var(--gold)' : '#EFECE7';
+        btn.style.color = s === status ? '#FFF' : 'var(--muted)';
+      });
+      renderCurrent();
+    }
+
+    function switchTypeFilter(type) {
+      currentTypeFilter = type;
+      ['all', 'feed', 'story'].forEach(t => {
+        const btn = document.getElementById('type-' + t);
+        btn.style.background = t === type ? 'var(--gold)' : '#EFECE7';
+        btn.style.color = t === type ? '#FFF' : 'var(--muted)';
       });
       renderCurrent();
     }
@@ -171,8 +189,10 @@
     function renderIgPosts(posts) {
       const el = document.getElementById('list');
       const filtered = posts.filter(p => {
-        if (currentIgFilter === 'story') return p.theme.includes('ストーリー');
-        if (currentIgFilter === 'feed') return !p.theme.includes('ストーリー');
+        if (currentStatusFilter === 'pending' && p.status !== '承認待ち') return false;
+        if (currentStatusFilter === 'approved' && p.status !== '承認済み') return false;
+        if (currentTypeFilter === 'story') return p.theme.includes('ストーリー');
+        if (currentTypeFilter === 'feed') return !p.theme.includes('ストーリー');
         return true;
       });
       if (filtered.length === 0) {
